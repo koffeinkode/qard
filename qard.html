@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qard</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #f5f3f0;
+  --surface: #ffffff;
+  --border: #1a1a1a;
+  --text: #1a1a1a;
+  --muted: #6b6560;
+  --mono: 'JetBrains Mono', 'SF Mono', 'Menlo', monospace;
+}
+
+body {
+  font-family: var(--mono);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  min-height: 100vh;
+}
+
+/* ─── HEADER ─────────────────────────────── */
+header {
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  padding: 12px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+header h1 {
+  font-size: 48px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  line-height: 1;
+}
+.header-actions { display: flex; gap: 8px; align-items: center; }
+
+/* ─── LAYOUT ──────────────────────────────── */
+.app { display: flex; height: calc(100vh - 62px); }
+
+/* ─── SIDEBAR ─────────────────────────────── */
+.sidebar {
+  width: 360px;
+  min-width: 360px;
+  background: var(--surface);
+  border-right: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--border);
+  flex-shrink: 0;
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px 6px;
+  border: none;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  color: var(--muted);
+  transition: all 0.1s;
+}
+.tab-btn:last-child { border-right: none; }
+.tab-btn.active { background: var(--surface); color: var(--text); }
+
+.tab-panel { display: none; flex: 1; overflow-y: auto; padding: 16px; flex-direction: column; gap: 12px; }
+.tab-panel.active { display: flex; }
+
+/* ─── CARD LIST ───────────────────────────── */
+.card-list { display: flex; flex-direction: column; gap: 5px; }
+
+.card-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid #d4d0cc;
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.1s;
+  user-select: none;
+}
+.card-item:hover { border-color: var(--border); }
+.card-item.selected { border: 2px solid var(--border); background: var(--surface); }
+.card-item.dragging { opacity: 0.35; }
+.card-item.drag-over { border-top: 3px solid var(--border); }
+
+.drag-handle { color: var(--muted); cursor: grab; font-size: 14px; flex-shrink: 0; }
+.card-item-type {
+  font-size: 9px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--muted); min-width: 48px; flex-shrink: 0;
+}
+.card-item-title {
+  flex: 1; font-size: 11px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card-item-delete {
+  color: var(--muted); cursor: pointer; font-size: 16px;
+  line-height: 1; padding: 0 2px; flex-shrink: 0;
+}
+.card-item-delete:hover { color: var(--text); }
+
+/* ─── SECTION LABEL ───────────────────────── */
+.sec-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--muted);
+}
+
+/* ─── FORMS ───────────────────────────────── */
+label {
+  display: block;
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.5px; color: var(--muted);
+  margin-bottom: 4px; margin-top: 12px;
+}
+label:first-of-type { margin-top: 0; }
+
+input[type="text"], textarea, select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 7px 9px;
+}
+input[type="text"]:focus, textarea:focus, select:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--border);
+}
+select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%231a1a1a'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  padding-right: 24px;
+}
+textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+/* ─── BUTTONS ─────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 16px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1.5px;
+  cursor: pointer; color: var(--text); transition: all 0.1s;
+}
+.btn:hover { background: var(--border); color: var(--surface); }
+.btn-primary { background: var(--border); color: var(--surface); }
+.btn-primary:hover { background: #333; }
+.btn-sm { padding: 5px 10px; font-size: 10px; }
+.btn-full { width: 100%; }
+.btn-danger { border-color: #c00; color: #c00; }
+.btn-danger:hover { background: #c00; color: white; }
+
+/* ─── UPLOAD AREA ─────────────────────────── */
+.upload-area {
+  border: 1px dashed var(--border);
+  padding: 18px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--bg);
+  transition: all 0.1s;
+  font-size: 11px;
+  color: var(--muted);
+}
+.upload-area:hover { background: var(--border); color: var(--surface); }
+.upload-area.has-file { border-style: solid; background: var(--surface); color: var(--text); }
+
+/* ─── BACK PREVIEW ────────────────────────── */
+.back-card-preview {
+  position: relative;
+  aspect-ratio: 192 / 133;
+  border: 2px solid var(--border);
+  background: white;
+  overflow: hidden;
+  margin-top: 10px;
+  cursor: crosshair;
+}
+.back-logo-drag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: move;
+  user-select: none;
+}
+.back-logo-drag img { width: 100%; display: block; pointer-events: none; }
+
+/* ─── QA ITEM EDITOR ──────────────────────── */
+.qa-items { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.qa-item {
+  border: 1px solid #d4d0cc;
+  padding: 10px;
+  background: var(--bg);
+}
+.qa-item-header {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.qa-item-type {
+  font-size: 9px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--muted);
+}
+.qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.add-qa-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+.check-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.check-row input[type="checkbox"] {
+  width: 14px; height: 14px; cursor: pointer; accent-color: var(--border);
+}
+.check-row span {
+  font-size: 10px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1px;
+}
+
+/* ─── RANGE ───────────────────────────────── */
+input[type="range"] {
+  width: 100%; margin-top: 0;
+  -webkit-appearance: none; height: 4px;
+  background: var(--border); outline: none; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  background: var(--border);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+}
+
+/* ─── SIZE CONTROL ────────────────────────── */
+.size-ctrl { display: flex; align-items: center; gap: 10px; margin-top: 0; }
+.size-ctrl input[type="range"] { flex: 1; }
+.size-ctrl .size-val { font-size: 11px; min-width: 30px; text-align: right; color: var(--text); }
+
+/* ─── DIVIDER ─────────────────────────────── */
+.sidebar-divider { border: none; border-top: 1px solid #d4d0cc; margin: 4px 0; }
+
+/* ─── PREVIEW AREA ────────────────────────── */
+.preview-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  background: var(--bg);
+}
+.preview-pages { display: flex; flex-direction: column; gap: 20px; align-items: center; }
+.preview-page-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.preview-page-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--muted);
+}
+
+/* A4 preview (scaled ~50%) */
+.preview-page {
+  width: 420px; height: 594px;
+  background: white;
+  box-shadow: 0 2px 14px rgba(0,0,0,0.18);
+  display: flex; flex-direction: column;
+  position: relative;
+}
+.preview-slot {
+  width: 420px; height: 297px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.preview-slot:first-child { border-bottom: 1px dashed #bbb; }
+.preview-slot.back-slot { overflow: hidden; }
+
+/* Preview card */
+.preview-card {
+  width: 384px; height: 265px;
+  border: 1.5px solid #1a1a1a;
+  padding: 12px 16px 10px;
+  display: flex; flex-direction: column;
+  overflow: hidden; position: relative;
+  font-family: Georgia, serif;
+  background: white;
+}
+.preview-card-num {
+  position: absolute; top: 5px; right: 8px;
+  font-size: 6px; color: #bbb; font-family: Arial, sans-serif;
+}
+.preview-card-title {
+  font-size: 14px; font-weight: bold; line-height: 1.1;
+  border-bottom: 1px solid #333; padding-bottom: 5px;
+  margin-bottom: 6px; padding-right: 20px;
+}
+.preview-card-title .ptime {
+  display: block; font-size: 7px; font-weight: normal;
+  color: #555; font-family: Arial, sans-serif; margin-bottom: 1px;
+}
+.preview-card-title.cont { font-size: 8px; font-weight: normal; font-style: italic; color: #666; border-bottom: 1px solid #ccc; }
+.preview-card.solo { justify-content: center; align-items: center; }
+.preview-card-title.solo-t { font-size: 24px; border: none; padding: 0; margin: 0; text-align: center; }
+.preview-card-body { font-size: 7px; line-height: 1.4; flex: 1; overflow: hidden; }
+.preview-card-body.dense { font-size: 6px; }
+.preview-card-body.compact { font-size: 5.5px; }
+.p-section-tag { font-family: Arial, sans-serif; font-size: 5px; font-weight: bold; letter-spacing: 0.5px; color: #888; text-transform: uppercase; border-bottom: 0.5px solid #ddd; margin: 3px 0 2px; padding-bottom: 1px; }
+.p-qa-row { margin-bottom: 3px; }
+.p-qa-meta { font-family: Arial, sans-serif; font-size: 5px; color: #999; }
+.p-qa-q { font-size: 6.5px; font-weight: bold; line-height: 1.2; }
+.p-qa-q.opt { font-weight: normal; font-style: italic; }
+.p-qa-a { font-size: 5.5px; color: #444; padding-left: 4px; }
+.p-qa-a::before { content: "→ "; color: #bbb; }
+.p-qa-closing { margin-top: 3px; padding-top: 2px; border-top: 1px solid #333; font-family: Arial, sans-serif; font-size: 6px; font-weight: bold; }
+
+.preview-empty { color: #ccc; font-size: 10px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 2px; }
+.preview-back-logo { position: absolute; transform: translate(-50%, -50%); }
+.preview-back-logo img { width: 100%; display: block; }
+
+/* ─── PRINT NOTE ──────────────────────────── */
+.print-note {
+  font-size: 10px; color: var(--muted); line-height: 1.7;
+  border: 1px solid #d4d0cc; padding: 10px; background: var(--surface);
+}
+
+/* ─── EMPTY STATE ─────────────────────────── */
+.empty-state {
+  text-align: center; color: var(--muted);
+  padding: 32px 16px; font-size: 11px; line-height: 1.8;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Qard</h1>
+  <div class="header-actions">
+    <button class="btn btn-danger btn-sm" onclick="clearProject()">Nullstill</button>
+    <button class="btn btn-primary" onclick="openPrintView()">▶ Skriv ut / PDF</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ═══ SIDEBAR ═══════════════════════════════════════════ -->
+  <div class="sidebar">
+    <div class="sidebar-tabs">
+      <button class="tab-btn active" onclick="switchTab('cards')">Kort</button>
+      <button class="tab-btn" onclick="switchTab('back')">Bakside</button>
+      <button class="tab-btn" onclick="switchTab('settings')">Innstillinger</button>
+    </div>
+
+    <!-- KORT-TAB -->
+    <div id="tab-cards" class="tab-panel active">
+      <div id="cardList" class="card-list"></div>
+
+      <hr class="sidebar-divider">
+      <div class="sec-label">Legg til</div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button class="btn btn-sm" onclick="addCard('standard')">+ Standard</button>
+        <button class="btn btn-sm" onclick="addCard('continuation')">+ Fortsettelse</button>
+        <button class="btn btn-sm" onclick="addCard('qa')">+ Q&amp;A</button>
+        <button class="btn btn-sm" onclick="addCard('solo')">+ Solo</button>
+      </div>
+
+      <hr class="sidebar-divider">
+      <div id="cardEditor"></div>
+    </div>
+
+    <!-- BAKSIDE-TAB -->
+    <div id="tab-back" class="tab-panel">
+      <div class="sec-label">Logo</div>
+
+      <div id="logoUploadArea" class="upload-area"
+           onclick="document.getElementById('logoInput').click()"
+           ondragover="event.preventDefault()"
+           ondrop="handleLogoDrop(event)">
+        <div id="logoUploadText">Klikk eller dra logo hit<br><span style="font-size:9px">PNG · SVG · JPG</span></div>
+        <img id="logoThumb" style="max-height:56px; max-width:100%; display:none; margin:0 auto;">
+      </div>
+      <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="handleLogoFile(this)">
+
+      <div id="backControls" style="display:none">
+        <label>Størrelse</label>
+        <div class="size-ctrl">
+          <input type="range" id="logoSize" min="5" max="90" value="40" oninput="updateLogoVal('size',this.value)">
+          <span class="size-val" id="logoSizeVal">40%</span>
+        </div>
+
+        <label style="margin-top:14px;">Horisontal posisjon</label>
+        <div class="size-ctrl">
+          <input type="range" id="logoX" min="0" max="100" value="50" oninput="updateLogoVal('x',this.value)">
+          <span class="size-val" id="logoXVal">50%</span>
+        </div>
+
+        <label style="margin-top:10px;">Vertikal posisjon</label>
+        <div class="size-ctrl">
+          <input type="range" id="logoY" min="0" max="100" value="50" oninput="updateLogoVal('y',this.value)">
+          <span class="size-val" id="logoYVal">50%</span>
+        </div>
+
+        <label style="margin-top:14px;">Posisjon — dra logoen</label>
+        <div id="backCardPreview" class="back-card-preview">
+          <div id="logoDragEl" class="back-logo-drag" style="display:none; width:40%">
+            <img id="logoDragImg" src="" alt="">
+          </div>
+        </div>
+
+        <button class="btn btn-full" style="margin-top:10px; border-style:dashed; color:var(--muted);" onclick="removeLogo()">Fjern logo</button>
+      </div>
+    </div>
+
+    <!-- INNSTILLINGER-TAB -->
+    <div id="tab-settings" class="tab-panel">
+      <div class="sec-label">Duplex-retning</div>
+      <select id="duplexMode" onchange="saveSetting('duplexMode', this.value); renderPreview()">
+        <option value="long">Flip på lang kant (standard)</option>
+        <option value="short">Flip på kort kant</option>
+      </select>
+      <div class="print-note" style="margin-top:12px;">
+        <strong>Lang kant:</strong> Boksider er i samme posisjon forside/bakside.<br>
+        <strong>Kort kant:</strong> Topp og bunn byttes på baksiden.
+      </div>
+
+      <hr class="sidebar-divider" style="margin-top:16px;">
+      <div class="sec-label">Prosjektnavn</div>
+      <input type="text" id="projectName" placeholder="Pitch og Påfyll 2026"
+             oninput="saveSetting('projectName', this.value)">
+
+      <div class="print-note" style="margin-top:16px;">
+        Sett printer til <strong>duplex</strong> og velg riktig vendingsretning i skriverinnstillingene.
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PREVIEW ════════════════════════════════════════════ -->
+  <div class="preview-area">
+    <div id="previewPages" class="preview-pages"></div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let state = {
+  cards: [],
+  back: { logoDataUrl: null, x: 50, y: 50, size: 40 },
+  settings: { duplexMode: 'long', projectName: '' }
+};
+let selectedId = null;
+let dragSrcId = null;
+
+// ═══════════════════════════════════════════════════════════
+// PERSISTENCE
+// ═══════════════════════════════════════════════════════════
+function save() {
+  localStorage.setItem('qard-v1', JSON.stringify(state));
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem('qard-v1');
+    if (raw) state = JSON.parse(raw);
+  } catch(e) {}
+}
+
+function clearProject() {
+  if (!confirm('Nullstille hele prosjektet? Dette kan ikke angres.')) return;
+  state = { cards: [], back: { logoDataUrl: null, x: 50, y: 50, size: 40 }, settings: { duplexMode: 'long', projectName: '' } };
+  selectedId = null;
+  save();
+  render();
+}
+
+function saveSetting(key, value) {
+  state.settings[key] = value;
+  save();
+}
+
+// ═══════════════════════════════════════════════════════════
+// CARD CRUD
+// ═══════════════════════════════════════════════════════════
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function makeCard(type) {
+  const id = uid();
+  if (type === 'standard')     return { id, type, time: '', title: '', body: '', titleSize: 23, timeSize: 12, bodySize: 15 };
+  if (type === 'continuation') return { id, type, sessionTitle: '', body: '', titleSize: 13, bodySize: 15 };
+  if (type === 'qa')           return { id, type, sessionTitle: '', items: [], closing: '', titleSize: 13, qSize: 13, aSize: 11 };
+  if (type === 'solo')         return { id, type, time: '', title: '', titleSize: 38, timeSize: 18 };
+}
+
+function addCard(type) {
+  const card = makeCard(type);
+  state.cards.push(card);
+  selectedId = card.id;
+  save();
+  render();
+}
+
+function deleteCard(id) {
+  state.cards = state.cards.filter(c => c.id !== id);
+  if (selectedId === id) selectedId = state.cards.length ? state.cards[state.cards.length - 1].id : null;
+  save();
+  render();
+}
+
+function patchCard(id, updates) {
+  const card = state.cards.find(c => c.id === id);
+  if (!card) return;
+  Object.assign(card, updates);
+  save();
+  renderPreview();
+  renderCardList();
+}
+
+// ═══════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════
+function switchTab(name) {
+  const names = ['cards', 'back', 'settings'];
+  names.forEach((n, i) => {
+    document.querySelectorAll('.tab-btn')[i].classList.toggle('active', n === name);
+    document.getElementById('tab-' + n).classList.toggle('active', n === name);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// CARD LIST
+// ═══════════════════════════════════════════════════════════
+function renderCardList() {
+  const el = document.getElementById('cardList');
+  if (!state.cards.length) {
+    el.innerHTML = '<div class="empty-state">Ingen kort ennå.</div>';
+    return;
+  }
+  el.innerHTML = state.cards.map(card => `
+    <div class="card-item ${card.id === selectedId ? 'selected' : ''}"
+         draggable="true" data-id="${card.id}"
+         onclick="selectCard('${card.id}')"
+         ondragstart="onDragStart(event,'${card.id}')"
+         ondragover="onDragOver(event,'${card.id}')"
+         ondrop="onDrop(event,'${card.id}')"
+         ondragleave="onDragLeave(event)"
+         ondragend="onDragEnd()">
+      <span class="drag-handle">⠿</span>
+      <span class="card-item-type">${typeTag(card.type)}</span>
+      <span class="card-item-title">${cardLabel(card)}</span>
+      <span class="card-item-delete" onclick="event.stopPropagation();deleteCard('${card.id}')">×</span>
+    </div>
+  `).join('');
+}
+
+function typeTag(t) {
+  return { standard: 'STD', continuation: 'FORTS', qa: 'Q&A', solo: 'SOLO' }[t] || t;
+}
+
+function cardLabel(c) {
+  if (c.type === 'standard') return (c.time ? c.time + ' · ' : '') + (c.title || '—');
+  if (c.type === 'continuation') return '↳ ' + (c.sessionTitle || '—');
+  if (c.type === 'qa') return 'Q&A: ' + (c.sessionTitle || '—');
+  if (c.type === 'solo') return c.title || '—';
+  return '';
+}
+
+// ═══════════════════════════════════════════════════════════
+// DRAG TO REORDER
+// ═══════════════════════════════════════════════════════════
+function onDragStart(e, id) {
+  dragSrcId = id;
+  e.target.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onDragOver(e, id) {
+  e.preventDefault();
+  if (id === dragSrcId) return;
+  document.querySelectorAll('.card-item').forEach(el => el.classList.remove('drag-over'));
+  e.currentTarget.classList.add('drag-over');
+}
+function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function onDrop(e, toId) {
+  e.preventDefault();
+  if (dragSrcId === toId) return;
+  const fi = state.cards.findIndex(c => c.id === dragSrcId);
+  const ti = state.cards.findIndex(c => c.id === toId);
+  const [item] = state.cards.splice(fi, 1);
+  state.cards.splice(ti, 0, item);
+  save(); render();
+}
+function onDragEnd() {
+  dragSrcId = null;
+  document.querySelectorAll('.card-item').forEach(el => el.classList.remove('dragging', 'drag-over'));
+}
+
+// ═══════════════════════════════════════════════════════════
+// EDITOR
+// ═══════════════════════════════════════════════════════════
+function selectCard(id) {
+  selectedId = id;
+  renderCardList();
+  renderEditor();
+}
+
+function renderEditor() {
+  const el = document.getElementById('cardEditor');
+  const card = state.cards.find(c => c.id === selectedId);
+  if (!card) { el.innerHTML = ''; return; }
+
+  if (card.type === 'standard')     el.innerHTML = editorStandard(card);
+  else if (card.type === 'continuation') el.innerHTML = editorContinuation(card);
+  else if (card.type === 'solo')    el.innerHTML = editorSolo(card);
+  else if (card.type === 'qa')      el.innerHTML = editorQA(card);
+
+  // Bind text/select/range fields
+  el.querySelectorAll('[data-f]').forEach(inp => {
+    const update = () => {
+      let val = inp.value;
+      if (inp.type === 'range') {
+        val = parseInt(val, 10);
+        const sv = inp.closest('.size-ctrl')?.querySelector('.size-val');
+        if (sv) sv.textContent = val + 'pt';
+      }
+      patchCard(card.id, { [inp.dataset.f]: val });
+    };
+    inp.addEventListener('input', update);
+    if (inp.type !== 'range') inp.addEventListener('change', update);
+  });
+
+  // Bind QA item fields
+  el.querySelectorAll('[data-qi][data-qf]').forEach(inp => {
+    const qi = parseInt(inp.dataset.qi);
+    const qf = inp.dataset.qf;
+    const ev = inp.type === 'checkbox' ? 'change' : 'input';
+    inp.addEventListener(ev, () => {
+      const val = inp.type === 'checkbox' ? inp.checked : inp.value;
+      const items = [...card.items];
+      items[qi] = { ...items[qi], [qf]: val };
+      patchCard(card.id, { items });
+    });
+  });
+}
+
+function sizeCtrl(field, val, min, max) {
+  return `<div class="size-ctrl">
+    <input type="range" data-f="${field}" min="${min}" max="${max}" value="${val}">
+    <span class="size-val">${val}pt</span>
+  </div>`;
+}
+
+function editorStandard(c) {
+  const ts = c.titleSize ?? 23, ms = c.timeSize ?? 12, bs = c.bodySize ?? 15;
+  return `
+    <div class="sec-label">Standard-kort</div>
+    <label>Klokkeslett</label>
+    <input type="text" data-f="time" value="${q(c.time)}" placeholder="08:40">
+    <label>Klokkeslett-størrelse — ${ms}pt</label>
+    ${sizeCtrl('timeSize', ms, 8, 24)}
+    <label>Tittel</label>
+    <input type="text" data-f="title" value="${q(c.title)}" placeholder="Film som strategisk næring">
+    <label>Tittelstørrelse — ${ts}pt</label>
+    ${sizeCtrl('titleSize', ts, 10, 48)}
+    <label>Innhold</label>
+    <textarea data-f="body" style="min-height:110px;">${q(c.body)}</textarea>
+    <label>Innholdsstørrelse — ${bs}pt</label>
+    ${sizeCtrl('bodySize', bs, 7, 28)}`;
+}
+
+function editorContinuation(c) {
+  const ts = c.titleSize ?? 13, bs = c.bodySize ?? 15;
+  return `
+    <div class="sec-label">Fortsettelse-kort</div>
+    <label>Sesjonstittel</label>
+    <input type="text" data-f="sessionTitle" value="${q(c.sessionTitle)}" placeholder="↳ 09:10 – Investorjuryen">
+    <label>Titttelstørrelse — ${ts}pt</label>
+    ${sizeCtrl('titleSize', ts, 8, 24)}
+    <label>Innhold</label>
+    <textarea data-f="body" style="min-height:110px;">${q(c.body)}</textarea>
+    <label>Innholdsstørrelse — ${bs}pt</label>
+    ${sizeCtrl('bodySize', bs, 7, 28)}`;
+}
+
+function editorSolo(c) {
+  const ts = c.titleSize ?? 38, ms = c.timeSize ?? 18;
+  return `
+    <div class="sec-label">Solo-kort</div>
+    <label>Klokkeslett</label>
+    <input type="text" data-f="time" value="${q(c.time)}" placeholder="08:30">
+    <label>Klokkeslett-størrelse — ${ms}pt</label>
+    ${sizeCtrl('timeSize', ms, 8, 28)}
+    <label>Tittel</label>
+    <input type="text" data-f="title" value="${q(c.title)}" placeholder="Velkommen">
+    <label>Tittelstørrelse — ${ts}pt</label>
+    ${sizeCtrl('titleSize', ts, 16, 64)}`;
+}
+
+function editorQA(c) {
+  const ts = c.titleSize ?? 13, qs = c.qSize ?? 13, as = c.aSize ?? 11;
+  const itemsHtml = c.items.map((item, i) => qaItemEditor(item, i)).join('');
+  return `
+    <div class="sec-label">Q&amp;A-kort</div>
+    <label>Sesjonstittel</label>
+    <input type="text" data-f="sessionTitle" value="${q(c.sessionTitle)}" placeholder="↳ 14:00 – Verdien av dramaproduksjon">
+    <label>Titttelstørrelse — ${ts}pt</label>
+    ${sizeCtrl('titleSize', ts, 8, 24)}
+    <label>Avslutningslinje</label>
+    <input type="text" data-f="closing" value="${q(c.closing)}" placeholder="14:40 – Neste sesjon · Navn introduserer">
+    <label style="margin-top:14px;">Spørsmålsstørrelse — ${qs}pt</label>
+    ${sizeCtrl('qSize', qs, 8, 24)}
+    <label>Svarstørrelse — ${as}pt</label>
+    ${sizeCtrl('aSize', as, 6, 20)}
+    <label style="margin-top:14px;">Innhold</label>
+    <div id="qaItems" class="qa-items">${itemsHtml}</div>
+    <div class="add-qa-btns">
+      <button class="btn btn-sm" onclick="addQAItem('section')">+ Seksjon</button>
+      <button class="btn btn-sm" onclick="addQAItem('row')">+ Spørsmål</button>
+    </div>`;
+}
+
+function qaItemEditor(item, i) {
+  if (item.kind === 'section') return `
+    <div class="qa-item" data-qi="${i}">
+      <div class="qa-item-header">
+        <span class="qa-item-type">Seksjon</span>
+        <button class="btn btn-sm" onclick="removeQAItem(${i})">×</button>
+      </div>
+      <input type="text" data-qi="${i}" data-qf="text" value="${q(item.text)}" placeholder="Seksjonstekst">
+    </div>`;
+
+  return `
+    <div class="qa-item" data-qi="${i}">
+      <div class="qa-item-header">
+        <span class="qa-item-type">Spørsmål</span>
+        <button class="btn btn-sm" onclick="removeQAItem(${i})">×</button>
+      </div>
+      <div class="qa-grid">
+        <div><label style="margin-top:0">Tid</label><input type="text" data-qi="${i}" data-qf="time" value="${q(item.time||'')}" placeholder="14:05"></div>
+        <div><label style="margin-top:0">Hvem</label><input type="text" data-qi="${i}" data-qf="who" value="${q(item.who||'')}" placeholder="V → B"></div>
+      </div>
+      <label>Spørsmål</label>
+      <textarea data-qi="${i}" data-qf="question" style="min-height:50px;">${q(item.question||'')}</textarea>
+      <label>Svar (stikkord)</label>
+      <textarea data-qi="${i}" data-qf="answer" style="min-height:40px;">${q(item.answer||'')}</textarea>
+      <div class="check-row">
+        <input type="checkbox" data-qi="${i}" data-qf="optional" ${item.optional?'checked':''}>
+        <span>Valgfritt</span>
+      </div>
+    </div>`;
+}
+
+function addQAItem(kind) {
+  const card = state.cards.find(c => c.id === selectedId);
+  if (!card || card.type !== 'qa') return;
+  card.items.push(kind === 'section'
+    ? { kind: 'section', text: '' }
+    : { kind: 'row', time: '', who: '', question: '', answer: '', optional: false });
+  save(); renderEditor(); renderPreview();
+}
+
+function removeQAItem(i) {
+  const card = state.cards.find(c => c.id === selectedId);
+  if (!card || card.type !== 'qa') return;
+  card.items.splice(i, 1);
+  save(); renderEditor(); renderPreview();
+}
+
+// ═══════════════════════════════════════════════════════════
+// LOGO / BACK SIDE
+// ═══════════════════════════════════════════════════════════
+function handleLogoFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { state.back.logoDataUrl = e.target.result; save(); renderBackTab(); renderPreview(); };
+  reader.readAsDataURL(file);
+}
+
+function handleLogoDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => { state.back.logoDataUrl = e.target.result; save(); renderBackTab(); renderPreview(); };
+  reader.readAsDataURL(file);
+}
+
+function removeLogo() {
+  state.back.logoDataUrl = null;
+  save(); renderBackTab(); renderPreview();
+}
+
+function updateLogoVal(field, rawVal) {
+  const val = parseInt(rawVal, 10);
+  if (field === 'size') { state.back.size = val; document.getElementById('logoSizeVal').textContent = val + '%'; }
+  if (field === 'x')    { state.back.x    = val; document.getElementById('logoXVal').textContent    = val + '%'; }
+  if (field === 'y')    { state.back.y    = val; document.getElementById('logoYVal').textContent    = val + '%'; }
+  save();
+  positionLogoDragEl();
+  renderPreview();
+}
+
+function syncLogoSliders() {
+  const sz = document.getElementById('logoSize');
+  const lx = document.getElementById('logoX');
+  const ly = document.getElementById('logoY');
+  if (sz) { sz.value = state.back.size; document.getElementById('logoSizeVal').textContent = state.back.size + '%'; }
+  if (lx) { lx.value = state.back.x;   document.getElementById('logoXVal').textContent    = Math.round(state.back.x) + '%'; }
+  if (ly) { ly.value = state.back.y;   document.getElementById('logoYVal').textContent    = Math.round(state.back.y) + '%'; }
+}
+
+function renderBackTab() {
+  const area    = document.getElementById('logoUploadArea');
+  const text    = document.getElementById('logoUploadText');
+  const thumb   = document.getElementById('logoThumb');
+  const ctrls   = document.getElementById('backControls');
+  const dragEl  = document.getElementById('logoDragEl');
+  const dragImg = document.getElementById('logoDragImg');
+
+  if (state.back.logoDataUrl) {
+    area.classList.add('has-file');
+    text.style.display = 'none';
+    thumb.src = state.back.logoDataUrl;
+    thumb.style.display = 'block';
+    ctrls.style.display = 'block';
+    syncLogoSliders();
+    dragImg.src = state.back.logoDataUrl;
+    dragEl.style.display = 'block';
+    positionLogoDragEl();
+    initLogoDrag();
+  } else {
+    area.classList.remove('has-file');
+    text.style.display = '';
+    thumb.style.display = 'none';
+    ctrls.style.display = 'none';
+    dragEl.style.display = 'none';
+  }
+}
+
+function positionLogoDragEl() {
+  const wrap   = document.getElementById('backCardPreview');
+  const dragEl = document.getElementById('logoDragEl');
+  if (!wrap || !dragEl) return;
+  const w = wrap.offsetWidth;
+  const h = wrap.offsetHeight;
+  dragEl.style.width = (state.back.size / 100 * w) + 'px';
+  dragEl.style.left  = (state.back.x / 100 * w) + 'px';
+  dragEl.style.top   = (state.back.y / 100 * h) + 'px';
+}
+
+function initLogoDrag() {
+  const wrap   = document.getElementById('backCardPreview');
+  const dragEl = document.getElementById('logoDragEl');
+  if (!wrap || !dragEl || dragEl._dragInited) return;
+  dragEl._dragInited = true;
+
+  let active = false, ox, oy, ox0, oy0;
+
+  dragEl.addEventListener('mousedown', e => {
+    active = true;
+    ox = e.clientX; oy = e.clientY;
+    ox0 = state.back.x / 100 * wrap.offsetWidth;
+    oy0 = state.back.y / 100 * wrap.offsetHeight;
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!active) return;
+    const dx = e.clientX - ox, dy = e.clientY - oy;
+    const nx = Math.max(0, Math.min(wrap.offsetWidth,  ox0 + dx));
+    const ny = Math.max(0, Math.min(wrap.offsetHeight, oy0 + dy));
+    state.back.x = nx / wrap.offsetWidth  * 100;
+    state.back.y = ny / wrap.offsetHeight * 100;
+    dragEl.style.left = nx + 'px';
+    dragEl.style.top  = ny + 'px';
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (active) { active = false; save(); syncLogoSliders(); renderPreview(); }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// PREVIEW
+// ═══════════════════════════════════════════════════════════
+function renderPreview() {
+  const el = document.getElementById('previewPages');
+  const n  = state.cards.length;
+  if (!n) {
+    el.innerHTML = '<div style="color:#aaa;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:2px;padding:48px">Ingen kort</div>';
+    return;
+  }
+
+  const isShort = state.settings?.duplexMode === 'short';
+  const pages = [];
+
+  for (let i = 0; i < n; i += 2) {
+    const c1 = state.cards[i];
+    const c2 = state.cards[i + 1] || null;
+    const pg = Math.floor(i / 2) + 1;
+
+    // Front
+    pages.push(`
+      <div class="preview-page-wrap">
+        <div class="preview-page-label">Side ${pg * 2 - 1} — Forside</div>
+        <div class="preview-page">
+          <div class="preview-slot">${previewCard(c1, i + 1, n)}</div>
+          <div class="preview-slot">${c2 ? previewCard(c2, i + 2, n) : '<div class="preview-empty">Tomt</div>'}</div>
+        </div>
+      </div>`);
+
+    // Back — for short-edge: swap slots
+    const [topBack, botBack] = isShort ? [c2, c1] : [c1, c2];
+    pages.push(`
+      <div class="preview-page-wrap">
+        <div class="preview-page-label">Side ${pg * 2} — Bakside</div>
+        <div class="preview-page">
+          <div class="preview-slot back-slot">${topBack ? previewBackLogo() : ''}</div>
+          <div class="preview-slot back-slot">${botBack ? previewBackLogo() : ''}</div>
+        </div>
+      </div>`);
+  }
+
+  el.innerHTML = pages.join('');
+}
+
+function previewBackLogo() {
+  if (!state.back.logoDataUrl) return '<div class="preview-empty">Ingen logo</div>';
+  // Scale: slot is 420×297px, card is 384×265px, offset (18, 16)
+  const sw = 420, sh = 297;
+  const cw = 384, ch = 265;
+  const ox = (sw - cw) / 2, oy = (sh - ch) / 2;
+  const lw = state.back.size / 100 * cw;
+  const lx = ox + state.back.x / 100 * cw;
+  const ly = oy + state.back.y / 100 * ch;
+  return `<div class="preview-back-logo" style="left:${lx}px;top:${ly}px;width:${lw}px;">
+    <img src="${state.back.logoDataUrl}"></div>`;
+}
+
+// Convert pt to preview px (preview card ~52.9% of print size)
+const pv = pt => (pt * 0.705).toFixed(1) + 'px';
+
+function previewCard(card, num, total) {
+  const ts = card.titleSize, ms = card.timeSize, bs = card.bodySize;
+
+  if (card.type === 'solo') return `
+    <div class="preview-card solo">
+      <div class="preview-card-num">${num} / ${total}</div>
+      <div class="preview-card-title solo-t" style="font-size:${pv(ts??38)}">
+        ${card.time ? `<span class="ptime" style="font-size:${pv(ms??18)}">${card.time}</span>` : ''}${card.title || '—'}
+      </div>
+    </div>`;
+
+  const titleHtml = card.type === 'continuation'
+    ? `<div class="preview-card-title cont" style="font-size:${pv(ts??13)}">${card.sessionTitle || '↳'}</div>`
+    : `<div class="preview-card-title" style="font-size:${pv(ts??23)}">
+        ${card.time ? `<span class="ptime" style="font-size:${pv(ms??12)}">${card.time}</span>` : ''}${card.title || '—'}
+       </div>`;
+
+  const bodyHtml = card.type === 'qa'
+    ? previewQABody(card)
+    : `<div class="preview-card-body" style="font-size:${pv(bs??15)}">${card.body || ''}</div>`;
+
+  return `
+    <div class="preview-card">
+      <div class="preview-card-num">${num} / ${total}</div>
+      ${titleHtml}${bodyHtml}
+    </div>`;
+}
+
+function previewQABody(card) {
+  const qs = pv(card.qSize ?? 13), as = pv(card.aSize ?? 11);
+  const items = card.items.map(item => {
+    if (item.kind === 'section') return `<div class="p-section-tag">${item.text}</div>`;
+    if (item.kind === 'row') return `
+      <div class="p-qa-row">
+        <div class="p-qa-meta">${item.time || ''}${item.who ? ' · ' + item.who : ''}</div>
+        <div class="p-qa-q${item.optional ? ' opt' : ''}" style="font-size:${qs}">${item.question || ''}</div>
+        ${item.answer ? `<div class="p-qa-a" style="font-size:${as}">${item.answer}</div>` : ''}
+      </div>`;
+    return '';
+  }).join('');
+  const closing = card.closing ? `<div class="p-qa-closing">${card.closing}</div>` : '';
+  return `<div class="preview-card-body">${items}${closing}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// PRINT WINDOW
+// ═══════════════════════════════════════════════════════════
+function openPrintView() {
+  if (!state.cards.length) { alert('Ingen kort å skrive ut.'); return; }
+
+  const isShort = state.settings?.duplexMode === 'short';
+  const n = state.cards.length;
+  const pages = [];
+
+  for (let i = 0; i < n; i += 2) {
+    const c1 = state.cards[i];
+    const c2 = state.cards[i + 1] || null;
+
+    pages.push(`<div class="page">
+  <div class="slot">${printCard(c1, i + 1, n)}</div>
+  <div class="slot">${c2 ? printCard(c2, i + 2, n) : ''}</div>
+</div>`);
+
+    const [t, b] = isShort ? [c2, c1] : [c1, c2];
+    pages.push(`<div class="page">
+  <div class="slot back-slot">${t ? printLogo() : ''}</div>
+  <div class="slot back-slot">${b ? printLogo() : ''}</div>
+</div>`);
+  }
+
+  const title = state.settings?.projectName || 'Qard';
+
+  const html = `<!DOCTYPE html>
+<html lang="no"><head><meta charset="UTF-8">
+<title>${title} – Print</title>
+<style>
+@page { size: A4 portrait; margin: 0; }
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+body { font-family: Georgia,'Times New Roman',serif; background:white; color:#111; }
+.page { width:210mm; height:297mm; display:flex; flex-direction:column; page-break-after:always; break-after:page; }
+.slot { width:210mm; height:148.5mm; display:flex; align-items:center; justify-content:center; }
+.slot:first-child { border-bottom:1.5px dashed #bbb; }
+.back-slot { position:relative; overflow:hidden; }
+.card { position:relative; width:192mm; height:133mm; border:2px solid #1a1a1a; padding:6mm 8mm 5mm; display:flex; flex-direction:column; overflow:hidden; }
+.card-num { position:absolute; top:3.5mm; right:5.5mm; font-size:8pt; color:#bbb; font-family:Arial,sans-serif; }
+.card-title { font-size:23pt; font-weight:bold; line-height:1.1; padding-bottom:3.5mm; border-bottom:1.5px solid #333; margin-bottom:4mm; padding-right:14mm; }
+.card-title .time { display:block; font-size:12pt; font-weight:normal; color:#555; margin-bottom:1mm; font-family:Arial,sans-serif; letter-spacing:0.03em; }
+.card-title.cont { font-size:13pt; font-weight:normal; font-style:italic; color:#666; border-bottom:1px solid #ccc; }
+.card-body { font-size:15pt; line-height:1.42; flex:1; }
+.card-body.dense { font-size:12.5pt; line-height:1.38; }
+.card-body.compact { font-size:11pt; line-height:1.32; }
+.card.solo { justify-content:center; align-items:center; }
+.card.solo .card-title { font-size:38pt; border-bottom:none; padding:0; margin:0; text-align:center; }
+.card.solo .card-title .time { font-size:18pt; text-align:center; margin-bottom:3mm; }
+.section-tag { font-family:Arial,sans-serif; font-size:8pt; font-weight:bold; letter-spacing:0.1em; color:#888; text-transform:uppercase; margin:2.5mm 0 2mm; padding-bottom:1.5mm; border-bottom:1px solid #ddd; }
+.section-tag:first-child { margin-top:0; }
+.qa-row { margin-bottom:3mm; }
+.qa-meta { font-family:Arial,sans-serif; font-size:8.5pt; color:#999; margin-bottom:1mm; }
+.qa-q { font-size:13pt; font-weight:bold; line-height:1.2; margin-bottom:1mm; }
+.qa-q.opt { font-weight:normal; font-style:italic; }
+.qa-a { font-size:11pt; color:#444; line-height:1.3; padding-left:3mm; }
+.qa-a::before { content:"→ "; color:#bbb; }
+.qa-closing { margin-top:3mm; padding-top:2.5mm; border-top:1.5px solid #333; font-family:Arial,sans-serif; font-size:12pt; font-weight:bold; }
+.back-logo { position:absolute; transform:translate(-50%,-50%); left:${state.back.x}%; top:${state.back.y}%; width:${state.back.size}%; }
+.back-logo img { width:100%; display:block; }
+</style></head><body>
+${pages.join('\n')}
+</body></html>`;
+
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+  setTimeout(() => win.print(), 600);
+}
+
+function printCard(card, num, total) {
+  const ts = (card.titleSize ?? 23) + 'pt';
+  const ms = (card.timeSize  ?? 12) + 'pt';
+  const bs = (card.bodySize  ?? 15) + 'pt';
+
+  if (card.type === 'solo') return `
+    <div class="card solo">
+      <div class="card-num">${num} / ${total}</div>
+      <div class="card-title" style="font-size:${(card.titleSize??38)+'pt'}">
+        ${card.time ? `<span class="time" style="font-size:${ms}">${card.time}</span>` : ''}${card.title || '—'}
+      </div>
+    </div>`;
+
+  const titleHtml = card.type === 'continuation'
+    ? `<div class="card-title cont" style="font-size:${ts}">${card.sessionTitle || '↳'}</div>`
+    : `<div class="card-title" style="font-size:${ts}">${card.time ? `<span class="time" style="font-size:${ms}">${card.time}</span>` : ''}${card.title || '—'}</div>`;
+
+  const bodyHtml = card.type === 'qa'
+    ? printQABody(card)
+    : `<div class="card-body" style="font-size:${bs}">${card.body || ''}</div>`;
+
+  return `<div class="card"><div class="card-num">${num} / ${total}</div>${titleHtml}${bodyHtml}</div>`;
+}
+
+function printQABody(card) {
+  const qs = (card.qSize ?? 13) + 'pt', as = (card.aSize ?? 11) + 'pt';
+  const items = card.items.map(item => {
+    if (item.kind === 'section') return `<div class="section-tag">${item.text}</div>`;
+    if (item.kind === 'row') return `
+      <div class="qa-row">
+        <div class="qa-meta">${item.time || ''}${item.who ? ' · ' + item.who : ''}</div>
+        <div class="qa-q${item.optional ? ' opt' : ''}" style="font-size:${qs}">${item.question || ''}</div>
+        ${item.answer ? `<div class="qa-a" style="font-size:${as}">${item.answer}</div>` : ''}
+      </div>`;
+    return '';
+  }).join('');
+  return `<div class="card-body">${items}${card.closing ? `<div class="qa-closing">${card.closing}</div>` : ''}</div>`;
+}
+
+function printLogo() {
+  if (!state.back.logoDataUrl) return '';
+  return `<div class="back-logo"><img src="${state.back.logoDataUrl}" alt=""></div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+function q(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER ALL + INIT
+// ═══════════════════════════════════════════════════════════
+function render() {
+  renderCardList();
+  renderEditor();
+  renderPreview();
+  renderBackTab();
+
+  const pn = document.getElementById('projectName');
+  if (pn) pn.value = state.settings?.projectName || '';
+  const dm = document.getElementById('duplexMode');
+  if (dm) dm.value = state.settings?.duplexMode || 'long';
+}
+
+load();
+render();
+</script>
+</body>
+</html>
