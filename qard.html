@@ -978,7 +978,7 @@ function previewCard(card, num, total) {
 
   const bodyHtml = card.type === 'qa'
     ? previewQABody(card)
-    : `<div class="preview-card-body" style="font-size:${pv(bs??15)}">${card.body || ''}</div>`;
+    : `<div class="preview-card-body" style="font-size:${pv(bs??15)}">${nl(card.body)}</div>`;
 
   return `
     <div class="preview-card">
@@ -990,12 +990,12 @@ function previewCard(card, num, total) {
 function previewQABody(card) {
   const qs = pv(card.qSize ?? 13), as = pv(card.aSize ?? 11);
   const items = card.items.map(item => {
-    if (item.kind === 'section') return `<div class="p-section-tag">${item.text}</div>`;
+    if (item.kind === 'section') return `<div class="p-section-tag">${nl(item.text)}</div>`;
     if (item.kind === 'row') return `
       <div class="p-qa-row">
         <div class="p-qa-meta">${item.time || ''}${item.who ? ' · ' + item.who : ''}</div>
-        <div class="p-qa-q${item.optional ? ' opt' : ''}" style="font-size:${qs}">${item.question || ''}</div>
-        ${item.answer ? `<div class="p-qa-a" style="font-size:${as}">${item.answer}</div>` : ''}
+        <div class="p-qa-q${item.optional ? ' opt' : ''}" style="font-size:${qs}">${nl(item.question)}</div>
+        ${item.answer ? `<div class="p-qa-a" style="font-size:${as}">${nl(item.answer)}</div>` : ''}
       </div>`;
     return '';
   }).join('');
@@ -1093,7 +1093,7 @@ function printCard(card, num, total) {
 
   const bodyHtml = card.type === 'qa'
     ? printQABody(card)
-    : `<div class="card-body" style="font-size:${bs}">${card.body || ''}</div>`;
+    : `<div class="card-body" style="font-size:${bs}">${nl(card.body)}</div>`;
 
   return `<div class="card"><div class="card-num">${num} / ${total}</div>${titleHtml}${bodyHtml}</div>`;
 }
@@ -1101,12 +1101,12 @@ function printCard(card, num, total) {
 function printQABody(card) {
   const qs = (card.qSize ?? 13) + 'pt', as = (card.aSize ?? 11) + 'pt';
   const items = card.items.map(item => {
-    if (item.kind === 'section') return `<div class="section-tag">${item.text}</div>`;
+    if (item.kind === 'section') return `<div class="section-tag">${nl(item.text)}</div>`;
     if (item.kind === 'row') return `
       <div class="qa-row">
         <div class="qa-meta">${item.time || ''}${item.who ? ' · ' + item.who : ''}</div>
-        <div class="qa-q${item.optional ? ' opt' : ''}" style="font-size:${qs}">${item.question || ''}</div>
-        ${item.answer ? `<div class="qa-a" style="font-size:${as}">${item.answer}</div>` : ''}
+        <div class="qa-q${item.optional ? ' opt' : ''}" style="font-size:${qs}">${nl(item.question)}</div>
+        ${item.answer ? `<div class="qa-a" style="font-size:${as}">${nl(item.answer)}</div>` : ''}
       </div>`;
     return '';
   }).join('');
@@ -1123,6 +1123,10 @@ function printLogo() {
 // ═══════════════════════════════════════════════════════════
 function q(str) {
   return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function nl(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
 }
 
 // ═══════════════════════════════════════════════════════════
